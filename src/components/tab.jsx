@@ -3,7 +3,18 @@ import classNames from "classnames";
 
 import { TabContext } from "utils/contexts/tab";
 
+/**
+ * 将给定的标签名转换为slug格式。
+ * 
+ * slug是一个用于URL中的字符串，它将复杂的文本转换为简单的、可读的、URL友好的格式。
+ * 本函数的目的是将标签名标准化，使其适合在URL中使用，同时保持一定的可读性。
+ * 
+ * @param {string} tabName - 要转换的标签名。
+ * @return {string} 返回转换后的slug字符串。
+ */
 function slugify(tabName) {
+  // 使用正则表达式替换所有空白字符为连字符，并将字符串转换为小写。
+  // 这样做是为了确保slug的格式一致性和可预测性。
   return tabName.toString().replace(/\s+/g, "-").toLowerCase();
 }
 

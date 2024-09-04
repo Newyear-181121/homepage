@@ -1,14 +1,23 @@
 # syntax = docker/dockerfile:latest
+# 指定多阶段构建语法
 
+# 第一阶段构建
+# 指定构建到第一阶段
+# docker build --target deps -t ny-homepage-deps .
 # Install dependencies only when needed
 FROM docker.io/node:18-alpine AS deps
+
+# ENV http_proxy=http://192.168.31.205:8080
+# ENV all_proxy=socks5://192.168.31.205:1080
 
 WORKDIR /app
 
 COPY --link package.json pnpm-lock.yaml* ./
 
 SHELL ["/bin/ash", "-xeo", "pipefail", "-c"]
-RUN apk add --no-cache libc6-compat \
+RUN export all_proxy=socks5://192.168.31.205:1080 \
+ && apk update \
+ && apk add --no-cache libc6-compat \
  && apk add --no-cache --virtual .gyp python3 make g++ \
  && npm install -g pnpm
 
@@ -16,6 +25,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm f
 
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm install -r --offline
 
+# 第二阶段构建
+# docker build --target builder -t ny-homepage-builder .
 # Rebuild the source code only when needed
 FROM docker.io/node:18-alpine AS builder
 WORKDIR /app
@@ -32,6 +43,7 @@ RUN npm run telemetry \
  && mkdir config \
  && NEXT_PUBLIC_BUILDTIME=$BUILDTIME NEXT_PUBLIC_VERSION=$VERSION NEXT_PUBLIC_REVISION=$REVISION npm run build
 
+ # docker build --target runner -t ny-homepage-runner .
 # Production image, copy all the files and run next
 FROM docker.io/node:18-alpine AS runner
 LABEL org.opencontainers.image.title "Homepage"
