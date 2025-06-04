@@ -145,5 +145,6 @@ export default function createLogger(label) {
     loggers[label] = winstonLogger.child({ label });
   }
 
+  loggers[label].debug(`创建日志标签: ${label}成功`);
   return loggers[label];
 }

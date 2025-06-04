@@ -23,7 +23,7 @@ services:
 
     networks:
       ny-service:
-        ipv4_address: 172.18.186.123
+        ipv4_address: 172.18.186.18
 
 networks:
   ny-service:
