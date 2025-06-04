@@ -27,6 +27,15 @@ import ErrorBoundary from "components/errorboundry";
 import themes from "utils/styles/themes";
 import QuickLaunch from "components/quicklaunch";
 
+// 引入模态框组件
+import showAddBookmarkModal from 'components/AddBookmarkModal';
+
+
+
+/**
+ * 从 components/toggles/theme 按需加载 ThemeToggle 组件。
+ * 设置 ssr: false 禁用服务器端渲染。
+ */
 const ThemeToggle = dynamic(() => import("components/toggles/theme"), {
   ssr: false,
 });
@@ -45,11 +54,17 @@ export async function getStaticProps() {
   let logger;
   try {
     logger = createLogger("index");
+    // logger.debug("__dirname -- 当前文件名: ", __dirname);
+    // logger.debug("__filename -- 当前文件名&路径: ", __filename);
+    // logger.debug("【001】当前堆栈信息：", getStackTrace());
     const { providers, ...settings } = getSettings();
+
 
     const services = await servicesResponse();
     const bookmarks = await bookmarksResponse();
     const widgets = await widgetsResponse();
+
+    logger.debug("【003】书签内容时: ", bookmarks);
 
     return {
       props: {
@@ -173,6 +188,51 @@ function Home({ initialSettings }) {
   const { settings, setSettings } = useContext(SettingsContext);
   const { activeTab, setActiveTab } = useContext(TabContext);
   const { asPath } = useRouter();
+  // 在 Home 组件中添加一个状态来控制模态框的显示和隐藏：
+  const [showAddBookmarkModal, setShowAddBookmarkModal] = useState(false);
+
+  const [bookmarkName, setBookmarkName] = useState("");
+  const [bookmarkUrl, setBookmarkUrl] = useState("");
+  const [bookmarkIcon, setBookmarkIcon] = useState("");
+
+  const handleAddBookmark = async () => {
+    try {
+      // 获取当前的书签数据
+      const bookmarksYaml = path.join(CONF_DIR, "bookmarks.yaml");
+      const rawFileContents = await fs.readFile(bookmarksYaml, "utf8");
+      const fileContents = substituteEnvironmentVars(rawFileContents);
+      const bookmarks = yaml.load(fileContents);
+
+      // 找到一个合适的书签组，如果没有则创建一个新的组
+      let groupIndex = bookmarks.findIndex((group) => group["其他"]);
+      if (groupIndex === -1) {
+        bookmarks.push({ "其他": [] });
+        groupIndex = bookmarks.length - 1;
+      }
+
+      // 添加新的书签
+      bookmarks[groupIndex]["其他"].push({
+        [bookmarkName]: [
+          {
+            href: bookmarkUrl,
+            icon: bookmarkIcon,
+          },
+        ],
+      });
+
+      // 将更新后的书签数据保存到文件中
+      const updatedYaml = yaml.dump(bookmarks);
+      await fs.writeFile(bookmarksYaml, updatedYaml, "utf8");
+
+      // 隐藏模态框
+      setShowAddBookmarkModal(false);
+
+      // 重新加载书签数据
+      mutate("/api/bookmarks");
+    } catch (error) {
+      console.error("添加书签失败:", error);
+    }
+  };
 
   useEffect(() => {
     setSettings(initialSettings);
@@ -390,6 +450,13 @@ function Home({ initialSettings }) {
           isOpen={searching}
           close={setSearching}
         />
+        {/* 我们添加了一个蓝色的按钮，点击按钮时会调用 setShowAddBookmarkModal(true) 函数，用于显示添加书签的模态框。 */}
+        <button
+          className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded m-4"
+          onClick={() => setShowAddBookmarkModal(true)}
+        >
+          添加书签
+        </button>
         <div
           id="information-widgets"
           className={classNames(

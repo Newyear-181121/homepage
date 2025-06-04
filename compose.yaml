@@ -1,0 +1,30 @@
+#  开发测试 docker启动配置
+
+services:
+  homepage-test:
+    image:  hub.docker/homepage:builder_dev.003
+    container_name: ny-homepage-dev
+    environment:
+      # -- optional, your user id 
+      PUID: 1002 
+      #  -- optional, your group id
+      PGID: 1002
+    # ports:
+    #   - 32230:3000
+    volumes:
+        # Make sure your local config directory exists
+      - ./dev/config:/app/config 
+      - ./src:/app/src
+      # optional, for docker integrations
+      # - /var/run/docker.sock:/var/run/docker.sock:ro 
+    # restart: unless-stopped
+    ports:
+      - 32230:3000
+
+    networks:
+      ny-service:
+        ipv4_address: 172.18.186.123
+
+networks:
+  ny-service:
+    external: true

@@ -1,0 +1,37 @@
+# syntax = docker/dockerfile:latest
+
+# 使用 Node.js 开发环境镜像
+FROM docker.io/node:18 AS dev
+
+WORKDIR /app
+COPY . .
+
+# 设置腾讯镜像源
+RUN npm config set registry http://mirrors.cloud.tencent.com/npm/ && npm install -g pnpm
+
+# 复制依赖文件
+COPY package.json pnpm-lock.yaml* jsconfig.json ./
+
+# 安装依赖
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm fetch | grep -v "cross-device link not permitted\|Falling back to copying packages from store"
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm install -r --offline
+
+# 不进行生产构建
+# 不安装 su-exec（开发环境可能不需要）
+
+# 暴露端口
+ENV PORT=3000
+EXPOSE $PORT
+
+# 启动开发服务器
+CMD ["pnpm", "dev"]
+
+# 构建命令：
+# docker build -t hub.docker/homepage:builder_dev.003 -f Dockerfile-build_dev .
+
+
+# 修改代码后
+# 1. 重新构建代码
+# pnpm run build
+# 2. 运行代码
+# pnpm dev

@@ -7,12 +7,22 @@ WORKDIR /app
 
 COPY --link package.json pnpm-lock.yaml* ./
 
+#  设置腾讯镜像源
 RUN npm config set registry http://mirrors.cloud.tencent.com/npm/ && npm install -g pnpm
 
+# 使用pnpm包管理器获取依赖包，利用缓存机制加速构建过程
+# 同时，忽略一些非关键性错误信息，如跨设备链接不被允许或从缓存复制包的回退操作
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm fetch | grep -v "cross-device link not permitted\|Falling back to copying packages from store"
 
+# 使用pnpm包管理器在离线模式下安装所有依赖项
+# 此指令首先挂载了一个缓存类型的卷，该卷指向pnpm的存储目录
+# 这样做可以加速依赖安装，特别是在重新构建Docker镜像时
+# 同时，通过指定--offline参数，pnpm会在安装时优先使用本地缓存的包
+# 这有助于在没有互联网连接或网络不稳定的情况下进行依赖管理
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm install -r --offline
 
+
+# -----------------------------------------------------------
 # Rebuild the source code only when needed
 FROM docker.io/node:18 AS builder
 WORKDIR /app
@@ -27,6 +37,9 @@ COPY . .
 RUN npm run telemetry \
  && mkdir config \
  && NEXT_PUBLIC_BUILDTIME=$BUILDTIME NEXT_PUBLIC_VERSION=$VERSION NEXT_PUBLIC_REVISION=$REVISION npm run build
+
+
+# -----------------------------------------------------------
 
 # Production image, copy all the files and run next
 FROM docker.io/node:18-alpine AS runner
@@ -56,9 +69,11 @@ RUN sed -i 's#https\?://dl-cdn.alpinelinux.org/alpine#https://mirrors.tuna.tsing
 ENV PORT=3000
 EXPOSE $PORT  
 
+# 健康检查
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s \
   CMD wget --no-verbose --tries=1 --spider --no-check-certificate http://localhost:$PORT/api/healthcheck || exit 1
 
+# 可以将cmd作为参数接受后执行
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "server.js"]
 
