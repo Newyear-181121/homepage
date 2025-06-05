@@ -189,8 +189,21 @@ function Home({ initialSettings }) {
   const { activeTab, setActiveTab } = useContext(TabContext);
   const { asPath } = useRouter();
   
+
+  const { data: services } = useSWR("/api/services");
+  const { data: bookmarks } = useSWR("/api/bookmarks");
+  const { data: widgets } = useSWR("/api/widgets");
+
   const [showAddBookmark, setShowAddBookmark] = useState(false);
-  
+
+  const existingGroups = bookmarks ? bookmarks.map((group) => group.name) : [];
+
+  const [setIsAddBookmarkModalOpen] = useState(false);
+
+  const handleAddBookmarkClick = () => {
+    setIsAddBookmarkModalOpen(true);
+  };
+
   const handleAddBookmark = async (bookmarkData) => {
     try {
       // 发送请求到后端
@@ -199,13 +212,15 @@ function Home({ initialSettings }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(bookmarkData)
       });
-
-      if (!response.ok) {
+      
+      if (response.ok) {
+        // 重新加载书签数据
+        mutateBookmarks();
+      } else {
+        // 添加失败，处理错误
+        console.error('添加书签失败:', response.statusText);
         throw new Error((await response.json()).message || '添加失败');
       }
-      
-      // 重新加载书签数据
-      mutateBookmarks();
     } catch (error) {
       console.error('添加书签失败:', error);
       throw error; // 抛给模态框处理错误显示
@@ -216,9 +231,6 @@ function Home({ initialSettings }) {
     setSettings(initialSettings);
   }, [initialSettings, setSettings]);
 
-  const { data: services } = useSWR("/api/services");
-  const { data: bookmarks } = useSWR("/api/bookmarks");
-  const { data: widgets } = useSWR("/api/widgets");
 
   const servicesAndBookmarks = [
     ...services.map((sg) => sg.services).flat(),
@@ -435,6 +447,7 @@ function Home({ initialSettings }) {
           isOpen={showAddBookmark}
           onClose={() => setShowAddBookmark(false)}
           onSubmit={handleAddBookmark}
+          existingGroups={existingGroups}
         />
         <div
           id="information-widgets"

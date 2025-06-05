@@ -15,12 +15,15 @@ import { isValidUrl } from 'utils/validators'; // 引入URL验证工具
  * @param {string} props.initialValues.name - 初始书签名称
  * @param {string} props.initialValues.abbr - 初始缩写
  * @param {string} props.initialValues.href - 初始链接URL
+ * @param {Array<string>} props.existingGroups - 已有的分组名称数组
  */
-const AddBookmarkModal = ({ isOpen, onClose, onSubmit, initialValues = {} }) => {
+const AddBookmarkModal = ({ isOpen, onClose, onSubmit, initialValues = {}, existingGroups = [] }) => {
   // 管理表单数据的状态
   const [bookmark, setBookmark] = useState(initialValues);
   // 管理表单验证错误信息的状态
   const [error, setError] = useState('');
+  // 管理是否选择新分组的状态
+  const [isNewGroup, setIsNewGroup] = useState(false);
 
   /**
    * 处理表单输入变化
@@ -29,6 +32,11 @@ const AddBookmarkModal = ({ isOpen, onClose, onSubmit, initialValues = {} }) => 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setBookmark((prev) => ({ ...prev, [name]: value }));
+    if (name === 'group' && !existingGroups.includes(value)) {
+      setIsNewGroup(true);
+    } else {
+      setIsNewGroup(false);
+    }
   };
 
   /**
@@ -80,20 +88,41 @@ const AddBookmarkModal = ({ isOpen, onClose, onSubmit, initialValues = {} }) => 
           </div>
         )}
         
-        {/* 分组名称输入字段 */}
+        {/* 分组选择/输入字段 */}
         <div className="mb-4">
           <label className="block text-gray-700 text-sm font-bold mb-2" for="group">
             分组名称
           </label>
-          <input
-            type="text"
+          <select
             id="group"
             name="group"
-            placeholder="请输入分组名称"
             value={bookmark.group}
             onChange={handleInputChange}
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
-          />
+          >
+            <option value="">请选择或输入新分组</option>
+            {existingGroups.map((group) => (
+              <option key={group} value={group}>
+                {group}
+              </option>
+            ))}
+            {isNewGroup && (
+              <option value={bookmark.group}>
+                {bookmark.group} (新分组)
+              </option>
+            )}
+          </select>
+          {isNewGroup && (
+            <input
+              type="text"
+              id="group"
+              name="group"
+              placeholder="请输入新分组名称"
+              value={bookmark.group}
+              onChange={handleInputChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary mt-2"
+            />
+          )}
         </div>
         
         {/* 书签名称输入字段 */}
