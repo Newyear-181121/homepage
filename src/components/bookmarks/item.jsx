@@ -37,6 +37,7 @@ export default function Item({ bookmark }) {
                 <ResolvedIcon icon={bookmark.icon} alt={bookmark.abbr} />
               </div>
             )}
+            {/* 如果书签没有图标，则显示缩写 */}
             {!bookmark.icon && bookmark.abbr}
           </div>
           <div className="flex-1 flex items-center justify-between rounded-r-md bookmark-text">

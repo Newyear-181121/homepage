@@ -97,6 +97,12 @@ export async function bookmarksResponse() {
   return [...sortedGroups.filter((g) => g), ...unsortedGroups];
 }
 
+/**
+ * 获取并处理配置中的小部件组数据
+ * @async
+ * @returns {Promise<Array>} 返回处理后的有效小部件组数组，若出错则返回空数组
+ * @throws 当widgets.yaml配置读取失败时会打印错误日志
+ */
 export async function widgetsResponse() {
   let configuredWidgets;
 

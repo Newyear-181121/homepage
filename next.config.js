@@ -15,6 +15,12 @@ const nextConfig = {
   },
   // 引入i18n配置，为应用提供多语言支持
   i18n,
+  webpackHotMiddleware: {
+    client: {
+      host: '0.0.0.0', // 确保允许外部访问
+      port: 3000,      // 确保端口正确
+    },
+  },
 };
 
 // 导出Next.js配置对象，供其他模块或Next.js框架使用
